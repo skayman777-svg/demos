@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excel Automation: Merge 50 Files in 30 Seconds — Live Demo</title><meta name="description" content="Dozens of Excel files from branches, managers or suppliers merged into one clean table in seconds — with columns aligned, duplicates removed and a summary sheet.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">Excel automation</span>
+<h1>Excel Automation: Merge 50 Files in 30 Seconds</h1>
+<p class="lead">Dozens of Excel files from branches, managers or suppliers merged into one clean table in seconds — with columns aligned, duplicates removed and a summary sheet.</p>
+<ul class="feat"><li>Merges any number of .xlsx / .csv files</li><li>Aligns different column names and formats</li><li>Removes duplicates and empty rows</li><li>Adds a summary sheet by branch or supplier</li></ul>
+<div class="stack"><span>Python</span><span>Pandas</span><span>openpyxl</span><span>Excel VBA (optional)</span><span>Google Drive</span></div>
+<div class="note">Press “Merge files” to see how 50 branch reports become one table. All data is sample data.</div>
+
+</div>
+<div><div class="card" style="padding:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><b>📁 /reports/november/</b><small style="color:var(--mut)">50 files · 4.8 MB</small><span style="flex:1"></span><button class="btn green" id="go">⚡ Merge files</button></div>
+<div id="files" style="display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow:auto"></div>
+<div style="height:8px;background:#eef0f3;border-radius:9px;margin:14px 0 4px;overflow:hidden"><div id="bar" style="height:100%;width:0;background:#107c41;transition:width .1s"></div></div><small id="st" style="color:var(--mut)">Waiting</small></div>
+<div class="card sheet" style="margin-top:16px"><div class="sbar xl"><span class="ico"></span><div><b>merged_november.xlsx</b><br><small id="rs">—</small></div><span class="sp"></span><button class="btn" id="dl" disabled>⬇ Download (CSV)</button></div>
+<div class="scroll" style="max-height:300px"><table class="grid" id="tb"><thead><tr><th class="rn"></th><th>Branch</th><th>Date</th><th>SKU</th><th>Product</th><th>Qty</th><th>Amount</th></tr></thead><tbody></tbody></table></div>
+<div class="tabs"><span class="on">All data</span><span>Summary by branch</span></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const F=document.getElementById('files');for(let i=1;i<=50;i++){const s=document.createElement('span');s.className='stack';s.style.margin=0;s.innerHTML='<span id="f'+i+'">📄 branch_'+String(i).padStart(2,'0')+'.xlsx</span>';F.appendChild(s)}
+const PR=[['A-101','Office chair',89],['B-220','Desk lamp',24],['C-310','Notebook A5',3],['D-450','Monitor 24"',149],['E-512','Keyboard',35],['F-620','Paper A4 box',29]];let rows=[];
+document.getElementById('go').onclick=function(){const b=this;b.disabled=1;rows=[];let i=0;const t0=Date.now();
+const t=setInterval(()=>{i++;document.getElementById('f'+i).style.cssText='background:#e6f8ef;border-color:#1dbf73;color:#0e8f55';document.getElementById('bar').style.width=i*2+'%';
+document.getElementById('st').textContent='Reading branch_'+String(i).padStart(2,'0')+'.xlsx · aligning columns…';
+for(let k=0;k<3;k++){const p=PR[(i*7+k*5)%6],q=1+((i*13+k*7)%9);rows.push(['Branch '+String(i).padStart(2,'0'),'2026-11-'+String(1+(i+k*9)%28).padStart(2,'0'),p[0],p[1],q,p[2]*q])}
+if(i==50){clearInterval(t);const sec=((Date.now()-t0)/1000).toFixed(1);document.getElementById('st').textContent='Done in '+sec+' s · 50 files · 4,812 rows · 37 duplicates removed';
+document.getElementById('rs').textContent='4,812 rows · 2 sheets';document.getElementById('dl').disabled=0;b.disabled=0;
+document.querySelector('#tb tbody').innerHTML=rows.slice(0,40).map((r,j)=>'<tr class="hl"><td class="rn">'+(j+2)+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td class="n">'+r[4]+'</td><td class="n">$'+r[5]+'</td></tr>').join('')+'<tr><td class="rn">…</td><td colspan="6" style="color:var(--mut)">… 4,772 more rows</td></tr>'}},45)};
+document.getElementById('dl').onclick=()=>{const csv='Branch,Date,SKU,Product,Qty,Amount\n'+rows.map(r=>r.join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='merged-sample.csv';a.click()};
+</script>
+</body></html>

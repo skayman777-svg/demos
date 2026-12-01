@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telegram Booking Bot for Salons and Barbershops — Live Demo</title><meta name="description" content="Clients book a service, a master and a free time slot in a few taps. The owner sees the schedule update in real time, and clients get an automatic reminder before the visit.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">Telegram bot</span>
+<h1>Telegram Booking Bot for Salons and Barbershops</h1>
+<p class="lead">Clients book a service, a master and a free time slot in a few taps. The owner sees the schedule update in real time, and clients get an automatic reminder before the visit.</p>
+<ul class="feat"><li>Services, masters and only free time slots</li><li>Reschedule or cancel in one tap</li><li>Automatic reminder before the visit</li><li>Live schedule for the owner, synced with Google Calendar</li></ul>
+<div class="stack"><span>Python</span><span>aiogram</span><span>Google Calendar API</span><span>SQLite / PostgreSQL</span><span>Scheduler</span></div>
+<div class="note">Try it: book a haircut. The booking appears in the schedule below, and a reminder arrives a few seconds later.</div>
+<div class="card side sheet"><div class="sbar"><span class="ico" style="background:#4285f4"></span><div><b>Owner view — schedule</b><br><small>synced with Google Calendar</small></div></div><table class="grid" id="sch"><thead><tr><th>Day</th><th>Time</th><th>Client</th><th>Service</th><th>Master</th></tr></thead><tbody><tr><td>Today</td><td>11:00</td><td>J. Carter</td><td>Haircut</td><td>Alex</td></tr><tr><td>Today</td><td>13:00</td><td>M. Lopez</td><td>Beard trim</td><td>Mike</td></tr><tr><td>Tomorrow</td><td>10:00</td><td>R. Evans</td><td>Haircut + Beard</td><td>Alex</td></tr></tbody></table></div>
+</div>
+<div><div class="phone"><div class="screen tg" id="chat"><div class="chead"><div class="av">F</div><div><b>Fade Studio Booking</b><small>bot</small></div></div>
+<div class="msgs"></div><div class="inputbar"><input placeholder="Message"><button>➤</button></div></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const SV=[['💈 Haircut — $25','Haircut'],['🧔 Beard trim — $15','Beard trim'],['✨ Haircut + Beard — $35','Haircut + Beard']];
+const M=['Alex','Mike','Any master'],D=['Today','Tomorrow','Friday'],T={Today:['15:00','16:30','18:00'],Tomorrow:['12:00','14:00','17:30'],Friday:['10:00','11:30','15:00','19:00']};
+const S={start:{bot:'Hi! This is **Fade Studio** 💈\nBook a visit in 30 seconds.',kb:[['📅 Book a visit','svc',1],['🗂 My bookings','my'],['📍 Address','addr']]},
+svc:{bot:'Choose a service:',kb:SV.map((x,i)=>[x[0],'s'+i,1])},
+mst:{bot:'Choose a master:',kb:M.map((x,i)=>[x,'m'+i,i==2])},
+day:{bot:'Choose a day:',kb:D.map((x,i)=>[x,'d'+i,i==2])},
+time:s=>({bot:'Free slots for '+s.day+':',kb:T[s.day].map((x,i)=>[x,'t'+i])}),
+conf:s=>({bot:'Please confirm:\n'+s.svc+'\nMaster: '+s.m+'\n'+s.day+' at '+s.t,kb:[['✅ Confirm','ok'],['✏️ Change','svc']]}),
+ok:{do:s=>{const tb=document.querySelector('#sch tbody');const r=tb.insertRow();r.className='hl';[s.day,s.t,'You (demo)',s.svc,s.m].forEach(v=>r.insertCell().textContent=v);T[s.day]=T[s.day].filter(x=>x!=s.t);s.has=1;setTimeout(()=>C.go('rem'),6000)},
+ bot:'Booked ✅ See you soon!\nYou will get a reminder before the visit.',kb:[['🗂 My bookings','my'],['⬅️ Menu','start']]},
+rem:{bot:s=>'⏰ Reminder: '+s.svc+' with '+s.m+', '+s.day.toLowerCase()+' at '+s.t+'.\nEverything still OK?',kb:[['👍 I will come','fine'],['🔁 Reschedule','day'],['❌ Cancel','cancel',1]]},
+fine:{bot:'Great, see you!',kb:[['⬅️ Menu','start']]},
+cancel:{do:s=>{const r=[...document.querySelectorAll('#sch tr')].find(r=>r.textContent.includes('You (demo)'));r&&r.remove();s.has=0},bot:'Booking cancelled. The slot is free again for other clients.',kb:[['📅 Book again','svc']]},
+my:s=>({bot:s.has?'Your booking: '+s.svc+', '+s.day+' at '+s.t+' with '+s.m:'No bookings yet.',kb:[['⬅️ Menu','start']]}),
+addr:{bot:'📍 Fade Studio, 12 Demo Street\nOpen daily 10:00–21:00',kb:[['⬅️ Menu','start']]}};
+SV.forEach((x,i)=>S['s'+i]={do:s=>s.svc=x[1],next:'mst'});M.forEach((x,i)=>S['m'+i]={do:s=>s.m=i==2?'Alex':x,next:'day'});
+D.forEach((x,i)=>S['d'+i]={do:s=>s.day=x,next:'time'});[0,1,2,3].forEach(i=>S['t'+i]={do:s=>s.t=T[s.day][i],next:'conf'});
+const C=Chat(document.getElementById('chat'),S,{free:()=>'start'});
+</script>
+</body></html>

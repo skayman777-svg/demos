@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Maps Lead Lists Exported to Excel — Live Demo</title><meta name="description" content="Collect businesses from Google Maps by niche and city: name, rating, reviews, phone, website and address — cleaned, de-duplicated and ready in Excel.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">Web scraping</span>
+<h1>Google Maps Lead Lists Exported to Excel</h1>
+<p class="lead">Collect businesses from Google Maps by niche and city: name, rating, reviews, phone, website and address — cleaned, de-duplicated and ready in Excel.</p>
+<ul class="feat"><li>Any niche and any list of cities</li><li>Phone, website, rating, reviews and address</li><li>Duplicates removed, data cleaned</li><li>Delivered as Excel / CSV or straight to Google Sheets</li></ul>
+<div class="stack"><span>Python</span><span>Playwright</span><span>Pandas</span><span>openpyxl</span><span>Google Sheets API</span></div>
+<div class="note">Choose a niche and a city, press “Collect leads” and download the result. The businesses on this page are fictional sample data.</div>
+
+</div>
+<div><div class="card sheet"><div class="sbar xl"><span class="ico"></span><div><b>leads.xlsx</b><br><small id="st">Ready</small></div><span class="sp"></span>
+<select id="niche" class="btn ghost"><option>Dentists</option><option>Roofing contractors</option><option>Coffee shops</option></select>
+<select id="city" class="btn ghost"><option>Miami, FL</option><option>Austin, TX</option><option>Denver, CO</option></select>
+<button class="btn green" id="go">Collect leads</button></div>
+<div class="scroll"><table class="grid" id="tb"><thead><tr><th class="rn"></th><th>Business name</th><th>Rating</th><th>Reviews</th><th>Phone</th><th>Website</th><th>Address</th></tr></thead><tbody><tr><td class="rn">2</td><td colspan="6" style="color:var(--mut)">Press “Collect leads” to start</td></tr></tbody></table></div>
+<div class="tabs"><span class="on">Leads</span><span>Summary</span></div>
+<div style="padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center"><button class="btn" id="dl" disabled>⬇ Download Excel (CSV)</button><small style="color:var(--mut)" id="cnt"></small></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const W={Dentists:['Bright Smile Dental','Coastal Family Dentistry','Sunrise Dental Studio','Harbor View Dental','Gentle Care Dentistry','Palm Dental Group','Blue Wave Orthodontics','Lighthouse Dental','Oakwood Dental Care','City Smiles Clinic','Pearl Dental Arts','Riverside Dental'],
+'Roofing contractors':['Summit Roofing Co','Top Notch Roofers','Shield Roofing','Peak Pro Roofing','Allweather Roofs','Redline Roofing','Crown Roof Systems','Evergreen Roofing','Ironclad Roofing','Skyline Roof Repair','Prime Roofworks','Northstar Roofing'],
+'Coffee shops':['Morning Ritual Cafe','Bean There Coffee','The Daily Grind','Copper Kettle Coffee','Brew Lab','Little Owl Cafe','Roast & Toast','Third Wave Coffee Bar','Velvet Cup','Corner Espresso','Fika House','Golden Crema']};
+const st=['Main St','Ocean Ave','Park Blvd','Oak St','Market St','2nd Ave','Elm St','Lake Dr'];let rows=[];
+document.getElementById('go').onclick=function(){const n=document.getElementById('niche').value,c=document.getElementById('city').value,tb=document.querySelector('#tb tbody'),b=this;
+b.disabled=1;tb.innerHTML='';rows=[];let i=0;const names=W[n];
+const t=setInterval(()=>{if(i>=names.length){clearInterval(t);b.disabled=0;document.getElementById('st').textContent=names.length+' businesses · '+c+' · duplicates removed: 3';document.getElementById('dl').disabled=0;document.getElementById('cnt').textContent=rows.length+' rows ready';return}
+const nm=names[i],r=(3.9+Math.random()*1.1).toFixed(1),rv=20+Math.floor(Math.random()*480),ph='(555) '+(200+Math.floor(Math.random()*700))+'-'+String(1000+Math.floor(Math.random()*8999)),web=Math.random()<.85?nm.toLowerCase().replace(/[^a-z]/g,'')+'.com':'—',ad=(100+Math.floor(Math.random()*8900))+' '+st[i%8]+', '+c;
+rows.push([nm,r,rv,ph,web,ad]);const tr=tb.insertRow();tr.className='hl';tr.innerHTML='<td class="rn">'+(i+2)+'</td><td>'+nm+'</td><td class="n">★ '+r+'</td><td class="n">'+rv+'</td><td>'+ph+'</td><td>'+web+'</td><td>'+ad+'</td>';
+document.getElementById('st').textContent='Scraping Google Maps… '+(i+1)+'/'+names.length;i++},260)};
+document.getElementById('dl').onclick=()=>{const csv='Business name,Rating,Reviews,Phone,Website,Address\n'+rows.map(r=>r.map(v=>'"'+v+'"').join(',')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='leads-sample.csv';a.click()};
+</script>
+</body></html>

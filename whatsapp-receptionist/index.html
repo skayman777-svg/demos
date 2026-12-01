@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhatsApp AI Receptionist for a Dental Clinic — Live Demo</title><meta name="description" content="An AI receptionist in WhatsApp that answers patients 24/7: prices, opening hours, booking appointments, and urgent cases routed straight to the staff.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">AI chatbot · WhatsApp</span>
+<h1>WhatsApp AI Receptionist for a Dental Clinic</h1>
+<p class="lead">An AI receptionist in WhatsApp that answers patients 24/7: prices, opening hours, booking appointments, and urgent cases routed straight to the staff.</p>
+<ul class="feat"><li>Answers patients in WhatsApp day and night</li><li>Books appointments into the clinic calendar</li><li>Urgent cases are handed to a human immediately</li><li>Every conversation is logged in the clinic CRM</li></ul>
+<div class="stack"><span>Python</span><span>WhatsApp Business API</span><span>OpenAI / Claude API</span><span>Google Calendar</span><span>CRM integration</span></div>
+<div class="note">Try the buttons or type a question, e.g. “how much is teeth cleaning?” or “I have a toothache”. New requests appear in the CRM log below.</div>
+<div class="card side"><div style="padding:14px 14px 4px"><h3>🗂 Clinic CRM — incoming</h3></div><div class="log" id="crm"><div><span class="pill ok">BOOKED</span> Cleaning · Tue 10:30 · +1 555 0142</div><div><span class="pill new">QUESTION</span> Whitening price · answered by AI</div></div></div>
+</div>
+<div><div class="phone"><div class="screen wa" id="chat"><div class="chead"><div class="av">S</div><div><b>SmileCare Dental</b><small>AI receptionist · online</small></div></div>
+<div class="msgs"></div><div class="inputbar"><input placeholder="Type a message"><button>➤</button></div></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const crm=t=>logTo(document.getElementById('crm'),t);
+const S={start:{bot:'Hello! 👋 This is SmileCare Dental. I can help you book a visit or answer questions.',kb:[['📅 Book appointment','book',1],['💲 Prices','price'],['🕘 Opening hours','hours'],['🚨 Toothache / urgent','urgent',1]]},
+price:{do:()=>crm('<span class="pill new">QUESTION</span> Prices · answered by AI'),bot:'Our main prices:\nCheck-up & consultation — $60\nProfessional cleaning — $95\nWhitening — $290\nFilling — from $120\n\nWould you like to book?',kb:[['📅 Book appointment','book',1]]},
+hours:{bot:'We are open Mon–Fri 8:00–19:00 and Sat 9:00–15:00.',kb:[['📅 Book appointment','book',1]]},
+book:{bot:'Which service do you need?',kb:[['Check-up','b:Check-up'],['Cleaning','b:Cleaning'],['Whitening','b:Whitening'],['Filling','b:Filling']]},
+slot:s=>({bot:'Free times for '+s.svc.toLowerCase()+':',kb:[['Tue 09:00','t:Tue 09:00'],['Tue 15:30','t:Tue 15:30'],['Wed 11:00','t:Wed 11:00'],['Thu 17:00','t:Thu 17:00']]}),
+done:s=>({do:()=>crm('<span class="pill ok">BOOKED</span> '+s.svc+' · '+s.t+' · WhatsApp (demo)'),bot:'Done ✅ You are booked for **'+s.svc.toLowerCase()+'** on **'+s.t+'**.\nWe will send a reminder the day before.',kb:[['💲 Prices','price'],['🕘 Opening hours','hours']]}),
+urgent:{do:()=>crm('<span class="pill bad">URGENT</span> Toothache · handed to staff'),bot:['I’m sorry you’re in pain. I’ve marked this as urgent and passed it to our administrator.','📞 A staff member will reply here within 10 minutes. If you have swelling or fever, please call emergency services.'],kb:[['⬅️ Menu','start']]}};
+const C=Chat(document.getElementById('chat'),new Proxy(S,{get:(o,k)=>{k=String(k);if(o[k])return o[k];
+if(k.startsWith('b:'))return{do:s=>s.svc=k.slice(2),next:'slot'};if(k.startsWith('t:'))return{do:s=>s.t=k.slice(2),next:'done'};
+if(k.startsWith('f:')){const v=k.slice(2);if(/pain|ache|hurt|swell|urgent|bleed/i.test(v))return o.urgent;if(/price|cost|how much|clean|whiten/i.test(v))return o.price;if(/hour|open|close|time/i.test(v))return o.hours;if(/book|appoint|visit/i.test(v))return o.book;return{bot:'I can help with booking, prices and opening hours. For anything else, our administrator will reply shortly.',kb:[['📅 Book appointment','book',1],['💲 Prices','price']]}}}}),{free:v=>'f:'+v});
+</script>
+</body></html>

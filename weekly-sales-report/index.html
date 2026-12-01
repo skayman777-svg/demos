@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automated Weekly Sales Report in Google Sheets — Live Demo</title><meta name="description" content="Every Monday a script pulls sales data from your CRM or shop, builds a clean report in Google Sheets with KPIs and charts, and emails it to the team.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">Google Sheets automation</span>
+<h1>Automated Weekly Sales Report in Google Sheets</h1>
+<p class="lead">Every Monday a script pulls sales data from your CRM or shop, builds a clean report in Google Sheets with KPIs and charts, and emails it to the team.</p>
+<ul class="feat"><li>Data pulled automatically from CRM, shop or files</li><li>KPIs, week-over-week change and charts</li><li>Breakdown by manager, region and product</li><li>Report emailed or sent to Telegram on schedule</li></ul>
+<div class="stack"><span>Google Apps Script</span><span>Python</span><span>Google Sheets API</span><span>Charts</span><span>Gmail / Telegram</span></div>
+<div class="note">Pick a week and press “Generate report” — the sheet is rebuilt in seconds. All numbers are sample data.</div>
+<div class="card side"><div style="padding:14px 14px 4px"><h3>✉️ Delivery log</h3></div><div class="log" id="lg"><div style="color:var(--mut)">Scheduled: every Monday 08:00</div></div></div>
+</div>
+<div><div class="card sheet"><div class="sbar"><span class="ico"></span><div><b>Weekly Sales Report</b><br><small id="wk"></small></div><span class="sp"></span><select id="w" class="btn ghost"></select><button class="btn green" id="gen">Generate report</button></div>
+<div class="kpis" id="kp"></div><div style="padding:0 14px 6px"><svg id="ch" viewBox="0 0 560 170" style="width:100%;height:auto"></svg></div>
+<table class="grid" id="tb"><thead><tr><th>Manager</th><th>Region</th><th>Deals</th><th>Revenue</th><th>vs last week</th></tr></thead><tbody></tbody></table>
+<div class="tabs"><span class="on">Report</span><span>Raw data</span><span>Settings</span></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const MG=[['Emma Wilson','North'],['James Brown','South'],['Olivia Davis','West'],['Liam Miller','East'],['Sophia Moore','Online']];
+const ws=document.getElementById('w');for(let i=48;i>=44;i--)ws.add(new Option('Week '+i+', 2026',i));
+function rnd(seed){let x=seed*9301+49297;return()=>((x=(x*9301+49297)%233280)/233280)}
+function gen(wk){const r=rnd(wk),rows=MG.map(m=>{const d=8+Math.floor(r()*14),rev=Math.round(d*(1800+r()*1400)/10)*10,ch=Math.round((r()-.4)*40);return[...m,d,rev,ch]});
+const tot=rows.reduce((a,x)=>a+x[3],0),deals=rows.reduce((a,x)=>a+x[2],0),f=n=>'$'+n.toLocaleString('en-US');
+document.getElementById('wk').textContent='Week '+wk+', 2026 · updated automatically';
+document.getElementById('kp').innerHTML=[['Revenue',f(tot),'+'+(4+wk%7)+'%'],['Deals',deals,'+'+(wk%5)+'%'],['Avg deal',f(Math.round(tot/deals)),(wk%2?'+':'−')+(2+wk%4)+'%'],['Conversion',(18+wk%6)+'%','+1.2 pp']].map(k=>'<div class="kpi"><small>'+k[0]+'</small><b>'+k[1]+'</b><em class="'+(k[2][0]=='−'?'up':'down')+'">'+k[2]+' vs last week</em></div>').join('');
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],v=days.map(()=>0.5+r()),mx=Math.max(...v);
+document.getElementById('ch').innerHTML=days.map((d,i)=>{const h=Math.round(v[i]/mx*125);return'<rect x="'+(20+i*78)+'" y="'+(140-h)+'" width="46" height="'+h+'" rx="5" fill="#1dbf73" opacity="'+(.55+.45*v[i]/mx)+'"/><text x="'+(43+i*78)+'" y="160" text-anchor="middle" font-size="12" fill="#5d6472">'+d+'</text><text x="'+(43+i*78)+'" y="'+(134-h)+'" text-anchor="middle" font-size="11" fill="#14171f">$'+Math.round(tot*v[i]/v.reduce((a,b)=>a+b)/100)/10+'k</text>'}).join('');
+document.querySelector('#tb tbody').innerHTML=rows.sort((a,b)=>b[3]-a[3]).map(x=>'<tr class="hl"><td>'+x[0]+'</td><td>'+x[1]+'</td><td class="n">'+x[2]+'</td><td class="n">'+f(x[3])+'</td><td class="n '+(x[4]<0?'up':'down')+'">'+(x[4]>0?'+':'')+x[4]+'%</td></tr>').join('')}
+gen(48);document.getElementById('gen').onclick=function(){const b=this;b.disabled=1;b.textContent='Pulling data…';setTimeout(()=>{gen(+ws.value);b.disabled=0;b.textContent='Generate report';
+logTo(document.getElementById('lg'),'<span class="pill ok">SENT</span> Week '+ws.value+' report → sales-team mailing list · PDF + link')},1200)};
+</script>
+</body></html>

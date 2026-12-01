@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Competitor Price Monitoring into Google Sheets — Live Demo</title><meta name="description" content="A scraper checks competitor prices on schedule and writes them into Google Sheets. Price drops are highlighted and sent as alerts to Telegram.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">Web scraping</span>
+<h1>Competitor Price Monitoring into Google Sheets</h1>
+<p class="lead">A scraper checks competitor prices on schedule and writes them into Google Sheets. Price drops are highlighted and sent as alerts to Telegram.</p>
+<ul class="feat"><li>Scheduled scraping of competitor product pages</li><li>All prices in one Google Sheet, with history</li><li>Highlights where you are more expensive</li><li>Telegram alerts when a competitor changes a price</li></ul>
+<div class="stack"><span>Python</span><span>Requests / Playwright</span><span>BeautifulSoup</span><span>Google Sheets API</span><span>Telegram alerts</span></div>
+<div class="note">Press “Run check now” — the sheet updates, changed prices flash, and alerts appear below.</div>
+<div class="card side"><div style="padding:14px 14px 4px"><h3>🔔 Telegram alerts</h3></div><div class="log" id="alerts"><div style="color:var(--mut)">Waiting for the next check…</div></div></div>
+</div>
+<div><div class="card sheet"><div class="sbar"><span class="ico"></span><div><b>Competitor prices — Electronics</b><br><small id="upd">Last check: today 09:00 · runs every 6 hours</small></div><span class="sp"></span><button class="btn green" id="run">▶ Run check now</button></div>
+<div class="scroll"><table class="grid" id="tb"><thead><tr><th class="rn"></th><th>Product</th><th>Our price</th><th>TechZone</th><th>GadgetHub</th><th>MegaStore</th><th>Min</th><th>vs min</th></tr></thead><tbody></tbody></table></div>
+<div class="tabs"><span class="on">Prices</span><span>History</span><span>Alerts</span><span>Settings</span></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const R=[['Wireless Earbuds X2',79,[82,77,84]],['Smartwatch S5',199,[189,205,199]],['Bluetooth Speaker Mini',45,[42,47,44]],['4K Action Camera',149,[155,149,139]],['USB-C Hub 7-in-1',39,[35,41,38]],['Mechanical Keyboard K8',89,[92,85,95]],['Gaming Mouse G3',49,[52,47,49]],['Portable SSD 1 TB',99,[95,104,97]],['Wi-Fi Router AX3000',129,[134,125,131]],['Noise-Cancel Headphones',229,[219,239,225]],['Power Bank 20000',35,[33,36,34]],['Webcam Full HD',59,[61,55,62]]];
+const tb=document.querySelector('#tb tbody'),al=document.getElementById('alerts');
+function draw(ch){tb.innerHTML='';R.forEach((r,i)=>{const mn=Math.min(...r[2]),d=Math.round((r[1]-mn)/mn*100);const tr=tb.insertRow();if(ch&&ch.includes(i))tr.className='hl';
+tr.innerHTML='<td class="rn">'+(i+2)+'</td><td>'+r[0]+'</td><td class="n">$'+r[1]+'</td>'+r[2].map(p=>'<td class="n'+(p==mn?' down':'')+'">$'+p+'</td>').join('')+'<td class="n">$'+mn+'</td><td class="n '+(d>0?'up':'down')+'">'+(d>0?'+'+d+'%':d<0?d+'%':'0%')+'</td>'})}
+draw();const N=['TechZone','GadgetHub','MegaStore'];
+document.getElementById('run').onclick=function(){const b=this;b.disabled=1;b.textContent='Scraping 36 pages…';
+setTimeout(()=>{const ch=[];if(al.firstChild&&al.firstChild.style)al.innerHTML='';
+for(let k=0;k<3;k++){const i=Math.floor(Math.random()*R.length),c=Math.floor(Math.random()*3),old=R[i][2][c],nw=Math.round(old*(1+(Math.random()<.7?-1:1)*(0.03+Math.random()*0.07)));if(nw==old)continue;R[i][2][c]=nw;ch.push(i);
+logTo(al,'<span class="pill '+(nw<old?'bad':'ok')+'">'+(nw<old?'PRICE DROP':'PRICE UP')+'</span> <b>'+N[c]+'</b> · '+R[i][0]+': $'+old+' → $'+nw+(nw<R[i][1]?' <small style="color:#b42318">— now cheaper than you</small>':''));}
+draw(ch);const d=new Date();document.getElementById('upd').textContent='Last check: today '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' · 36 pages · 0 errors';b.disabled=0;b.textContent='▶ Run check now'},1800)};
+</script>
+</body></html>

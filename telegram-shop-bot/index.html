@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telegram Shop Bot with Cart and Admin Panel — Live Demo</title><meta name="description" content="An online shop inside Telegram: catalog with photos, cart, delivery choice and payment. The owner gets every order instantly and manages it from an admin panel.">
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<div class="top"><div class="in"><a class="brand" href="../"><i></i>Automation Demos</a><span class="tag">Live demo · sample data</span></div></div>
+<div class="wrap"><div class="hero">
+<div>
+<span class="tag">Telegram bot</span>
+<h1>Telegram Shop Bot with Cart and Admin Panel</h1>
+<p class="lead">An online shop inside Telegram: catalog with photos, cart, delivery choice and payment. The owner gets every order instantly and manages it from an admin panel.</p>
+<ul class="feat"><li>Catalog with product cards, prices and descriptions</li><li>Cart, delivery options and online payment</li><li>Instant order notifications for the owner</li><li>Order statuses: the customer is notified automatically</li></ul>
+<div class="stack"><span>Python</span><span>aiogram 3</span><span>PostgreSQL</span><span>Payments API</span><span>Google Sheets export</span></div>
+<div class="note">Try it: open the catalog, add something to the cart and check out. The order appears in the admin panel below — press “Accept”.</div>
+<div class="card side"><div style="padding:14px 14px 4px"><h3>🛠 Admin panel — new orders</h3></div><div class="log" id="admin"><div style="color:var(--mut)">No orders yet</div></div></div>
+</div>
+<div><div class="phone"><div class="screen tg" id="chat"><div class="chead"><div class="av">B</div><div><b>Bean &amp; Brew Shop</b><small>bot</small></div></div>
+<div class="msgs"></div><div class="inputbar"><input placeholder="Message"><button>➤</button></div></div></div></div>
+</div></div>
+<footer>Demo project with sample data. Built with Python automation in mind; the page simulates the real workflow.</footer>
+<script src="../assets/chat.js"></script>
+<script>
+const P=[{n:'Espresso Blend 250 g',p:12,e:'☕',c:['#6f4e37','#c69c6d'],d:'Dark roast, notes of chocolate and caramel.'},
+{n:'Colombia Single Origin 250 g',p:15,e:'🫘',c:['#3d5a40','#a3b18a'],d:'Medium roast, bright and fruity.'},
+{n:'Ceramic Cup 300 ml',p:9,e:'🍵',c:['#2b4c7e','#8fb3de'],d:'Handmade, dishwasher safe.'}];
+const S={start:{bot:'Welcome to **Bean & Brew** ☕\nOrder fresh coffee right here in Telegram.',kb:[['🛍 Catalog','cat'],['🧺 Cart','cart'],['📦 My orders','orders'],['ℹ️ Help','help']]},
+cat:{bot:'Choose a product:',kb:P.map((x,i)=>[x.e+' '+x.n+' — $'+x.p,'p'+i,1]).concat([['⬅️ Menu','start',1]])},
+cart:s=>{const it=Object.entries(s.cart||{});if(!it.length)return{bot:'Your cart is empty.',kb:[['🛍 Catalog','cat']]};
+ return{bot:'🧺 Your cart:\n'+it.map(([i,q])=>P[i].n+' × '+q+' = $'+P[i].p*q).join('\n')+'\n\n**Total: $'+tot(s)+'**',kb:[['✅ Checkout','checkout',1],['🛍 Continue shopping','cat',1]]}},
+checkout:{bot:'How would you like to get your order?',kb:[['🏪 Pickup','pay'],['🚚 Courier +$3','payc']]},
+payc:{do:s=>s.del=3,next:'pay'},
+pay:s=>({bot:'Order **#'+(1041+(s.n||0)+1)+'**\nTotal to pay: **$'+(tot(s)+(s.del||0))+'**',kb:[['💳 Pay $'+(tot(s)+(s.del||0))+' (test)','paid',1]]}),
+paid:{do:s=>{s.n=(s.n||0)+1;const id=1041+s.n,sum=tot(s)+(s.del||0);s.last=id;
+ logTo(document.getElementById('admin'),'<span class="pill new">NEW</span> <b>Order #'+id+'</b> — $'+sum+(s.del?' · courier':' · pickup')+'<br><small style="color:var(--mut)">'+Object.entries(s.cart).map(([i,q])=>P[i].n+' × '+q).join(', ')+'</small><br><button class="btn green" style="margin-top:6px;padding:7px 12px" onclick="this.parentNode.querySelector(\'.pill\').className=\'pill ok\';this.parentNode.querySelector(\'.pill\').textContent=\'ACCEPTED\';this.remove();C.go(\'accepted\')">Accept</button>');
+ const e=document.querySelector('#admin > div:last-child'); if(e&&e.textContent==='No orders yet')e.remove(); s.cart={};s.del=0;},
+ bot:s=>'Payment received ✅\nThank you! Order #'+s.last+' has been sent to the shop.',kb:[['📦 My orders','orders'],['⬅️ Menu','start']]},
+accepted:{bot:s=>'🔔 Order #'+s.last+' accepted by the shop and is being prepared. We will message you when it is ready.',kb:[['⬅️ Menu','start']]},
+orders:s=>({bot:s.n?'Your last order: #'+s.last+'. Status is updated automatically.':'You have no orders yet.',kb:[['⬅️ Menu','start']]}),
+help:{bot:'This bot takes orders 24/7. Questions about an order? Write here and a manager will reply.',kb:[['⬅️ Menu','start']]}};
+P.forEach((x,i)=>{S['p'+i]={bot:{img:tile(x.e,x.c[0],x.c[1]),text:'**'+x.n+'**\n'+x.d+'\nPrice: $'+x.p},kb:[['➕ Add to cart','a'+i],['⬅️ Catalog','cat']]};
+ S['a'+i]={do:s=>{s.cart=s.cart||{};s.cart[i]=(s.cart[i]||0)+1},bot:s=>'Added to cart ✅ Total: $'+tot(s),kb:[['🧺 Cart / Checkout','cart'],['🛍 Catalog','cat']]};});
+function tot(s){return Object.entries(s.cart||{}).reduce((a,[i,q])=>a+P[i].p*q,0)}
+const C=Chat(document.getElementById('chat'),S,{state:{cart:{}},free:()=> 'start'});
+</script>
+</body></html>
