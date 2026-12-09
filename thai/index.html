@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>THAI MASTER</title>
+  <meta name="claude:search" content="Учебное приложение по тайскому языку для русскоязычных: словарь из 1000 слов с транскрипцией и аудио, карточки с интервальным повторением, тесты, учебник грамматики и живые диалоги. Тёмно-зелёный мобильный интерфейс с нижней навигацией. Похоже на приложения-тренажёры слов вроде флеш-карточек.">
+  <meta name="description" content="Тайский язык для русскоязычных: 1000 слов, карточки, тесты, грамматика и диалоги.">
+  <meta name="theme-color" content="#0d3527">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Thai Master">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="hdr">
+    <button class="hbtn" id="hLeft" aria-label="Назад"></button>
+    <div id="hTitle">THAI MASTER</div>
+    <a class="hbtn" id="hRight" href="#/settings" aria-label="Настройки"></a>
+  </header>
+
+  <main id="view">
+    <div class="loading"><div class="logo">ไทย</div><div>Загрузка…</div></div>
+  </main>
+
+  <nav id="nav" aria-label="Главное меню">
+    <a href="#/dict" data-tab="dict"></a>
+    <a href="#/cards" data-tab="cards"></a>
+    <a href="#/tests" data-tab="tests"></a>
+    <a href="#/grammar" data-tab="grammar"></a>
+    <a href="#/dialogs" data-tab="dialogs"></a>
+    <a href="#/progress" data-tab="progress"></a>
+  </nav>
+
+  <div id="sheet"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+  <!-- Данные -->
+  <script src="content.js"></script>
+  <script src="words-1.js"></script>
+  <script src="words-2.js"></script>
+  <script src="words-3.js"></script>
+  <script src="words-4.js"></script>
+  <script src="words-5.js"></script>
+  <!-- Логика и хранилище -->
+  <script src="core.js"></script>
+  <script src="db.js"></script>
+  <script src="speech.js"></script>
+  <!-- Интерфейс -->
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "THAI MASTER — тайский язык",
+  "short_name": "Thai Master",
+  "description": "Тайский язык для русскоязычных: 1000 слов, карточки, тесты, грамматика и диалоги.",
+  "lang": "ru",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d3527",
+  "theme_color": "#0d3527",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
