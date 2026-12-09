@@ -1,5 +1,5 @@
 /* THAI MASTER — Service Worker: хранит приложение в кэше для работы без интернета */
-const CACHE = 'thai-master-v1.0.0';
+const CACHE = 'thai-master-v1.0.1';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.json',
   'content.js', 'words-1.js', 'words-2.js', 'words-3.js', 'words-4.js', 'words-5.js',
