@@ -224,6 +224,7 @@
     let head = S.dict.cat === 'all' ? `Найдено: ${list.length}` : `${catName(S.dict.cat)} · выучено ${C.catStats(S.dict.cat).learned} из ${list.length}`;
     if (S.dict.q && S.dict.cat !== 'all') head = `Найдено: ${list.length}`;
     let html = `<div class="list-head"><span>${head}</span></div>`;
+    if (S.dict.cat !== 'all' && !S.dict.q) html += `<button class="btn primary" style="margin-bottom:12px" data-a="catTest" data-cat="${S.dict.cat}">✅ Тест по разделу (${list.length} слов)</button>`;
     if (!list.length) return html + `<div class="empty">Ничего не найдено.<br>Попробуйте другое слово или раздел «Все».</div>`;
     shown.forEach((w) => { html += wordRow(w); });
     if (list.length > shown.length) html += `<button class="btn" data-a="dictMore">Показать ещё (${list.length - shown.length})</button>`;
@@ -397,6 +398,9 @@
       <div class="field-label">Что проверять</div><select class="inp" id="scope">${opts}</select>
       <div class="field-label">Количество</div><div class="seg">${counts}</div>
       <button class="btn primary big" data-a="testStart">${ic('play')} Начать тест</button></div>
+      <div class="section-title">Тест по разделам</div>
+      <div class="small muted" style="margin:-4px 2px 10px">Тайское слово с транскрипцией — выбираешь перевод. Все слова раздела.</div>
+      ${catTestList()}
       <div class="card accent"><h3>🏆 Итоговый тест</h3><p class="muted">50 вопросов по всему словарю: перевод в обе стороны и на слух.</p>
       <button class="btn mint" data-a="finalTest">Пройти итоговый тест</button></div>`;
     if (S.tests.length) {
@@ -405,6 +409,22 @@
       html += `</div>`;
     }
     return { title: 'Тесты', html, after: () => { const sel = $('#scope'); if (sel) sel.value = ts.scope; if (sel && sel.value !== ts.scope) { ts.scope = 'all'; sel.value = 'all'; } } };
+  }
+  function catTestList() {
+    let h = '';
+    TM.CATS.forEach((c) => {
+      const r = S.catTests[c.id];
+      const n = C.words.filter((w) => w.cat === c.id).length;
+      const info = r ? `знаешь ${r.best} из ${r.total} · последний раз ${r.last}` : `${n} слов · ещё не проходил`;
+      h += `<button class="deck" data-a="catTest" data-cat="${c.id}"><span class="ico">${c.icon}</span><span class="body"><span class="t">${esc(c.name)}</span><br><span class="small muted">${info}</span>${r ? bar(Math.round(r.best / r.total * 100)) : ''}</span></button>`;
+    });
+    return h;
+  }
+  function catTest(cat) {
+    const c = C.catById[cat]; if (!c) return;
+    const ids = C.words.filter((w) => w.cat === cat).map((w) => w.id);
+    closeSheet();
+    startQuiz(ids, ids.length, 'th2ru', c.icon + ' ' + c.name, { catId: cat, trFirst: true });
   }
   function startQuiz(ids, count, mode, title, extra) {
     if (ids.length < 4) { toast('Нужно хотя бы 4 слова. Выберите другой набор.'); return; }
@@ -420,7 +440,7 @@
     const w = C.byId[it.id];
     const n = q.items.length;
     let prompt = '';
-    if (it.type === 'th2ru') prompt = `<div class="q-label">Выберите перевод</div><div class="q-big">${esc(w.th)}</div>${q.answered ? `<div class="big-tr">${esc(w.tr)}</div>` : ''}<div style="margin-top:8px">${sayBtn(w)}</div>`;
+    if (it.type === 'th2ru') prompt = `<div class="q-label">Выберите перевод</div><div class="q-big">${esc(w.th)}</div>${q.answered || q.trFirst ? `<div class="big-tr">${esc(w.tr)}</div>` : ''}<div style="margin-top:8px">${sayBtn(w)}</div>`;
     if (it.type === 'ru2th') prompt = `<div class="q-label">Выберите тайское слово</div><div class="q-ru">${esc(w.ru)}</div>`;
     if (it.type === 'audio') prompt = `<div class="q-label">Послушайте и выберите перевод</div><button class="big-say" data-a="say" data-id="${w.id}" aria-label="Слушать">${ic('sound')}</button>${q.answered ? `<div class="q-big" style="font-size:34px;margin-top:10px">${esc(w.th)}</div><div class="big-tr">${esc(w.tr)}</div>` : ''}`;
     if (it.type === 'pron') {
@@ -520,6 +540,11 @@
     if (answered) {
       S.tests.unshift(rec); if (S.tests.length > 200) S.tests.length = 200; saveKV('tests');
       if (q.blockId) { S.blocks[q.blockId] = Math.max(S.blocks[q.blockId] || 0, percent); saveKV('blocks'); }
+      if (q.catId && q.pos >= q.items.length) {
+        const prev = S.catTests[q.catId];
+        const r = { last: q.correct, total: q.items.length, best: Math.max(prev ? prev.best : 0, q.correct), t: Date.now() };
+        S.catTests[q.catId] = r; saveKV('catTests');
+      }
       touchDay((d) => { d.tests++; });
       addHistory('test', 'Тест: ' + q.title, `${q.correct} из ${answered} (${percent}%)`);
     }
@@ -533,6 +558,7 @@
     const msg = r.percent >= 90 ? 'Превосходно! 🏆' : r.percent >= 70 ? 'Хороший результат! 👍' : r.percent >= 50 ? 'Неплохо, но стоит повторить 💪' : 'Повторите слова карточками и попробуйте снова 📚';
     let html = `<div class="card"><div class="result-big"><div class="pct">${r.percent}%</div><h2>${msg}</h2>
       <p class="muted">${esc(r.title)} · правильно ${r.correct} из ${r.correct + r.wrong}${r.skipped ? ' · пропущено ' + r.skipped : ''}</p></div>
+      ${r.catId && S.catTests[r.catId] && r.pos >= r.items.length ? `<div class="note">Знаешь ${r.correct} из ${r.items.length} слов раздела. Лучший результат: ${S.catTests[r.catId].best} из ${S.catTests[r.catId].total}.</div>` : ''}
       ${r.blockId ? `<div class="note">${r.percent >= 70 ? '✅ Блок ' + r.blockId + ' пройден! Следующий блок открыт.' : 'Для прохождения блока нужно 70% или больше.'}</div>` : ''}
       <div class="stack" style="margin-top:14px">
       ${r.mistakes.length ? `<button class="btn primary" data-a="cardsStart" data-deck="list:${[...new Set(r.mistakes)].join(',')}">Учить ошибки карточками (${new Set(r.mistakes).size})</button>` : ''}
@@ -725,7 +751,7 @@
   /* ---------- Резервная копия ---------- */
   function exportPayload() {
     return { app: 'THAI MASTER', format: 1, exported: new Date().toISOString(), words: Object.values(C.allStates()),
-      kv: { settings: S.settings, history: S.history, days: S.days, tests: S.tests, blocks: S.blocks, dialogs: S.dialogs } };
+      kv: { settings: S.settings, history: S.history, days: S.days, tests: S.tests, blocks: S.blocks, dialogs: S.dialogs, catTests: S.catTests } };
   }
   async function exportData() {
     if (window.self !== window.top) { toast('Экспорт работает в версии на своём хостинге или на экране «Домой»'); return; }
@@ -782,12 +808,13 @@
     testMode: (el) => { S.testSetup.mode = el.dataset.m; render(); },
     testCount: (el) => { S.testSetup.count = +el.dataset.n; render(); },
     testStart: () => { const ts = S.testSetup; startQuiz(scopeIds(ts.scope), ts.count, ts.mode, scopeTitle(ts.scope) + ' · ' + MODES.find((m) => m[0] === ts.mode)[1].toLowerCase(), { scope: ts.scope }); },
+    catTest: (el) => catTest(el.dataset.cat),
     finalTest: () => startQuiz(C.words.map((w) => w.id), 50, 'mix', 'Итоговый тест', { final: true }),
     blockTest: (el) => { const b = TM.BLOCKS.find((x) => x.id === +el.dataset.b); startQuiz(C.blockWords(b), 20, 'mix', 'Тест блока ' + b.id, { blockId: b.id }); },
     answer: (el) => answer(+el.dataset.i),
     testNext,
     testQuit: () => { if (S.quiz && (S.quiz.correct + S.quiz.wrong) > 0) finishQuiz(); else { S.quiz = null; go('tests'); } },
-    testRepeat: () => { const r = S.lastResult; if (r) startQuiz(r.ids, r.count, r.mode, r.title, { blockId: r.blockId, scope: r.scope, final: r.final }); },
+    testRepeat: () => { const r = S.lastResult; if (r) startQuiz(r.ids, r.count, r.mode, r.title, { blockId: r.blockId, scope: r.scope, final: r.final, catId: r.catId, trFirst: r.trFirst }); },
     pronStart,
     pronSkip: () => { if (S.quiz) { S.quiz.skipped++; testNext(); } },
     dlgLine: (el) => { const d = TM.DIALOGS.find((x) => x.id === el.dataset.d); say(d.lines[+el.dataset.i][1]); },
@@ -853,6 +880,7 @@
     S.tests = await DB.get('tests', []);
     S.blocks = await DB.get('blocks', {});
     S.dialogs = await DB.get('dialogs', {});
+    S.catTests = await DB.get('catTests', {});
     S.session = null; S.quiz = null;
     SP.setRate(S.settings.rate);
   }
