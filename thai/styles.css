@@ -346,3 +346,12 @@ input[type=range] { width: 100%; accent-color: var(--green-700); }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 12px; color: var(--muted); }
 @media (min-width: 560px) { .cons-grid { grid-template-columns: repeat(6, 1fr); } .kpis { grid-template-columns: repeat(4, 1fr); } }
+
+/* Смахивание в «Хочу выучить» */
+.swipe { position: relative; margin-bottom: 8px; border-radius: var(--radius-sm); overflow: hidden; }
+.swipe > .word-row { margin-bottom: 0; position: relative; transition: transform .2s ease; touch-action: pan-y; }
+.swipe.dragging > .word-row { transition: none; }
+.swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; background: var(--warn); color: #fff; font-weight: 700; font-size: 15px; border-radius: var(--radius-sm); }
+.swipe-bg.rm { background: var(--danger); }
+.swipe.armed .swipe-bg { filter: brightness(1.12); }
+.wstar { font-size: 15px; flex: none; }

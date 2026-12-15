@@ -204,15 +204,32 @@
   }
 
   /* ---------- Словарь ---------- */
+  const inWant = (id) => S.want.includes(id);
   function wordRow(w) {
-    return `<div class="word-row" data-a="openWord" data-id="${w.id}"><span class="dot ${wordStatus(w.id)}"></span>
-      <div class="main"><div class="th">${esc(w.th)}</div><div class="tr">${esc(w.tr)}</div><div class="ru">${esc(w.ru)}</div></div>${sayBtn(w)}</div>`;
+    const on = inWant(w.id);
+    return `<div class="swipe"><div class="swipe-bg ${on ? 'rm' : ''}">${on ? '✕ Убрать' : '⭐ Хочу выучить'}</div><div class="word-row" data-a="openWord" data-id="${w.id}"><span class="dot ${wordStatus(w.id)}"></span>
+      <div class="main"><div class="th">${esc(w.th)}</div><div class="tr">${esc(w.tr)}</div><div class="ru">${esc(w.ru)}</div></div>${on ? '<span class="wstar">⭐</span>' : ''}${sayBtn(w)}</div></div>`;
+  }
+  function wantIds() { return S.want.filter((id) => C.byId[id]); }
+  function toggleWant(id) {
+    if (!C.byId[id]) return;
+    const i = S.want.indexOf(id);
+    if (i >= 0) { S.want.splice(i, 1); toast('Убрано из «Хочу выучить»'); }
+    else { S.want.unshift(id); toast('⭐ Добавлено в «Хочу выучить»'); }
+    saveKV('want');
+    const chip = $('#wantChip'); if (chip) chip.textContent = '⭐ Хочу выучить · ' + wantIds().length;
+    if ($('#sheet .sheet')) openWord(id);
+    const r = route()[0];
+    if (r === 'dict') refreshDictList(); else if (r === 'cards' || r === 'tests' || r === 'block' || r === 'progress') render();
+    else document.querySelectorAll(`.word-row[data-id="${id}"]`).forEach((row) => { const w = C.byId[id]; row.parentElement.outerHTML = wordRow(w); });
   }
   function dictFiltered() {
     const q = S.dict.q.trim().toLowerCase().replace(/ё/g, 'е');
     const qn = q.replace(/[-\s]/g, '');
-    return C.words.filter((w) => {
-      if (S.dict.cat !== 'all' && w.cat !== S.dict.cat) return false;
+    const want = S.dict.cat === 'want';
+    const base = want ? wantIds().map((id) => C.byId[id]) : C.words;
+    return base.filter((w) => {
+      if (!want && S.dict.cat !== 'all' && w.cat !== S.dict.cat) return false;
       if (!q) return true;
       const tr = w.tr.toLowerCase().replace(/ё/g, 'е');
       return w.th.includes(S.dict.q.trim()) || tr.includes(q) || tr.replace(/[-\s]/g, '').includes(qn) || w.ru.toLowerCase().replace(/ё/g, 'е').includes(q);
@@ -221,17 +238,24 @@
   function dictListHtml() {
     const list = dictFiltered();
     const shown = list.slice(0, S.dict.limit);
-    let head = S.dict.cat === 'all' ? `Найдено: ${list.length}` : `${catName(S.dict.cat)} · выучено ${C.catStats(S.dict.cat).learned} из ${list.length}`;
+    const want = S.dict.cat === 'want';
+    let head = S.dict.cat === 'all' ? `Найдено: ${list.length}` : want ? `⭐ Хочу выучить · ${list.length} слов` : `${catName(S.dict.cat)} · выучено ${C.catStats(S.dict.cat).learned} из ${list.length}`;
     if (S.dict.q && S.dict.cat !== 'all') head = `Найдено: ${list.length}`;
     let html = `<div class="list-head"><span>${head}</span></div>`;
-    if (S.dict.cat !== 'all' && !S.dict.q) html += `<button class="btn primary" style="margin-bottom:12px" data-a="catTest" data-cat="${S.dict.cat}">✅ Тест по разделу (${list.length} слов)</button>`;
+    if (want && !S.dict.q) {
+      if (list.length >= 4) html += `<div class="row2" style="margin-bottom:12px"><button class="btn primary" data-a="catTest" data-cat="want">✅ Тест (${list.length})</button><button class="btn" data-a="cardsStart" data-deck="want">🃏 Карточки</button></div>`;
+      else if (list.length) html += `<div class="small muted" style="margin:-2px 2px 10px">Для теста нужно хотя бы 4 слова.</div>`;
+      if (!list.length) return html + `<div class="empty">Пока пусто.<br>Открой любой раздел словаря и смахни нужное слово влево — оно появится здесь.</div>`;
+      html += `<div class="small muted" style="margin:-2px 2px 10px">Смахни слово влево, чтобы убрать его из списка.</div>`;
+    } else if (S.dict.cat !== 'all' && !S.dict.q) html += `<button class="btn primary" style="margin-bottom:12px" data-a="catTest" data-cat="${S.dict.cat}">✅ Тест по разделу (${list.length} слов)</button>`;
+    if (!want && !S.want.length && list.length) html += `<div class="small muted" style="margin:-2px 2px 10px">💡 Смахни слово влево — оно попадёт в «Хочу выучить».</div>`;
     if (!list.length) return html + `<div class="empty">Ничего не найдено.<br>Попробуйте другое слово или раздел «Все».</div>`;
     shown.forEach((w) => { html += wordRow(w); });
     if (list.length > shown.length) html += `<button class="btn" data-a="dictMore">Показать ещё (${list.length - shown.length})</button>`;
     return html;
   }
   function renderDict() {
-    let chips = `<button class="chip ${S.dict.cat === 'all' ? 'on' : ''}" data-a="dictCat" data-cat="all">Все · 1000</button>`;
+    let chips = `<button class="chip ${S.dict.cat === 'all' ? 'on' : ''}" data-a="dictCat" data-cat="all">Все · 1000</button><button class="chip ${S.dict.cat === 'want' ? 'on' : ''}" id="wantChip" data-a="dictCat" data-cat="want">⭐ Хочу выучить · ${wantIds().length}</button>`;
     TM.CATS.forEach((c) => { chips += `<button class="chip ${S.dict.cat === c.id ? 'on' : ''}" data-a="dictCat" data-cat="${c.id}">${c.icon} ${esc(c.name)}</button>`; });
     const html = `<div class="search">${ic('search')}<input id="q" type="search" inputmode="search" autocomplete="off" autocorrect="off" placeholder="Поиск: тайский, транскрипция, перевод" value="${esc(S.dict.q)}"></div>
       <div class="chips" id="chips">${chips}</div><div id="dictList">${dictListHtml()}</div>`;
@@ -254,6 +278,7 @@
       ${w.note ? `<div class="note">💡 ${esc(w.note)}</div>` : ''}
       <div class="stats-line"><span>Статус: <b>${STATUS_TEXT[status]}</b></span><span>✓ ${s.ok}</span><span>✗ ${s.bad}</span></div>
       <div class="row2"><button class="btn" data-a="markLearned" data-id="${w.id}">✓ Я это знаю</button><button class="btn" data-a="resetWord" data-id="${w.id}">↺ Сбросить</button></div>
+      <button class="btn ${inWant(w.id) ? '' : 'primary'}" style="margin-top:10px" data-a="toggleWant" data-id="${w.id}">${inWant(w.id) ? '✕ Убрать из «Хочу выучить»' : '⭐ В «Хочу выучить»'}</button>
       <button class="btn" style="margin-top:10px" data-a="closeSheet">Закрыть</button></div>`;
     document.body.style.overflow = 'hidden';
   }
@@ -263,6 +288,7 @@
   function deckIds(deck) {
     if (deck === 'smart') return { ids: COURSE_ORDER, title: 'Занятие на сегодня', opts: {} };
     if (deck === 'due') return { ids: C.words.map((w) => w.id), title: 'Повторение', opts: { onlyDue: true } };
+    if (deck === 'want') return { ids: wantIds(), title: '⭐ Хочу выучить', opts: { all: true, reviewLimit: 500 } };
     if (deck === 'hard') return { ids: C.hardWords().map((w) => w.id), title: 'Сложные слова', opts: { all: true } };
     if (deck.startsWith('cat:')) { const c = deck.slice(4); return { ids: C.words.filter((w) => w.cat === c).map((w) => w.id), title: C.catById[c].name, opts: {} }; }
     if (deck.startsWith('block:')) { const b = TM.BLOCKS.find((x) => x.id === +deck.slice(6)); return { ids: C.blockWords(b), title: 'Блок ' + b.id + ': ' + b.title, opts: {} }; }
@@ -290,6 +316,7 @@
       <div class="section-title">Наборы</div>
       <button class="deck" data-a="cardsStart" data-deck="due" ${s.due ? '' : 'disabled'}><span class="ico">🔁</span><span class="body"><span class="t">На повторение</span><br><span class="small muted">${s.due} слов ждут повторения</span></span></button>
       <button class="deck" data-a="cardsStart" data-deck="hard" ${hard ? '' : 'disabled'}><span class="ico">🔥</span><span class="body"><span class="t">Сложные слова</span><br><span class="small muted">${hard ? hard + ' слов с частыми ошибками' : 'Пока нет'}</span></span></button>
+      <button class="deck" data-a="cardsStart" data-deck="want" ${wantIds().length ? '' : 'disabled'}><span class="ico">⭐</span><span class="body"><span class="t">Хочу выучить</span><br><span class="small muted">${wantIds().length ? wantIds().length + ' слов' : 'Пока пусто — смахни слово в словаре влево'}</span></span></button>
       ${cur.dialogs ? '' : `<button class="deck" data-a="cardsStart" data-deck="block:${cur.id}"><span class="ico">🎓</span><span class="body"><span class="t">Курс: блок ${cur.id}</span><br><span class="small muted">${esc(cur.title)}</span></span></button>`}
       <div class="section-title">Разделы словаря</div>`;
     TM.CATS.forEach((c) => {
@@ -411,7 +438,9 @@
     return { title: 'Тесты', html, after: () => { const sel = $('#scope'); if (sel) sel.value = ts.scope; if (sel && sel.value !== ts.scope) { ts.scope = 'all'; sel.value = 'all'; } } };
   }
   function catTestList() {
-    let h = '';
+    const wn = wantIds().length, wr = S.catTests.want;
+    const winfo = wn < 4 ? (wn ? `${wn} слов · для теста нужно от 4` : 'Пока пусто — смахни слово в словаре влево') : wr && wr.total === wn ? `знаешь ${wr.best} из ${wr.total} · последний раз ${wr.last}` : `${wn} слов`;
+    let h = `<button class="deck" data-a="catTest" data-cat="want" ${wn < 4 ? 'disabled' : ''}><span class="ico">⭐</span><span class="body"><span class="t">Хочу выучить</span><br><span class="small muted">${winfo}</span>${wr && wr.total === wn && wn >= 4 ? bar(Math.round(wr.best / wr.total * 100)) : ''}</span></button>`;
     TM.CATS.forEach((c) => {
       const r = S.catTests[c.id];
       const n = C.words.filter((w) => w.cat === c.id).length;
@@ -421,8 +450,8 @@
     return h;
   }
   function catTest(cat) {
-    const c = C.catById[cat]; if (!c) return;
-    const ids = C.words.filter((w) => w.cat === cat).map((w) => w.id);
+    const c = cat === 'want' ? { icon: '⭐', name: 'Хочу выучить' } : C.catById[cat]; if (!c) return;
+    const ids = cat === 'want' ? wantIds() : C.words.filter((w) => w.cat === cat).map((w) => w.id);
     closeSheet();
     startQuiz(ids, ids.length, 'th2ru', c.icon + ' ' + c.name, { catId: cat, trFirst: true });
   }
@@ -542,7 +571,7 @@
       if (q.blockId) { S.blocks[q.blockId] = Math.max(S.blocks[q.blockId] || 0, percent); saveKV('blocks'); }
       if (q.catId && q.pos >= q.items.length) {
         const prev = S.catTests[q.catId];
-        const r = { last: q.correct, total: q.items.length, best: Math.max(prev ? prev.best : 0, q.correct), t: Date.now() };
+        const r = { last: q.correct, total: q.items.length, best: prev && prev.total === q.items.length ? Math.max(prev.best, q.correct) : q.correct, t: Date.now() };
         S.catTests[q.catId] = r; saveKV('catTests');
       }
       touchDay((d) => { d.tests++; });
@@ -558,7 +587,7 @@
     const msg = r.percent >= 90 ? 'Превосходно! 🏆' : r.percent >= 70 ? 'Хороший результат! 👍' : r.percent >= 50 ? 'Неплохо, но стоит повторить 💪' : 'Повторите слова карточками и попробуйте снова 📚';
     let html = `<div class="card"><div class="result-big"><div class="pct">${r.percent}%</div><h2>${msg}</h2>
       <p class="muted">${esc(r.title)} · правильно ${r.correct} из ${r.correct + r.wrong}${r.skipped ? ' · пропущено ' + r.skipped : ''}</p></div>
-      ${r.catId && S.catTests[r.catId] && r.pos >= r.items.length ? `<div class="note">Знаешь ${r.correct} из ${r.items.length} слов раздела. Лучший результат: ${S.catTests[r.catId].best} из ${S.catTests[r.catId].total}.</div>` : ''}
+      ${r.catId && S.catTests[r.catId] && r.pos >= r.items.length ? `<div class="note">Знаешь ${r.correct} из ${r.items.length} слов${r.catId === 'want' ? '' : ' раздела'}. Лучший результат: ${S.catTests[r.catId].best} из ${S.catTests[r.catId].total}.</div>` : ''}
       ${r.blockId ? `<div class="note">${r.percent >= 70 ? '✅ Блок ' + r.blockId + ' пройден! Следующий блок открыт.' : 'Для прохождения блока нужно 70% или больше.'}</div>` : ''}
       <div class="stack" style="margin-top:14px">
       ${r.mistakes.length ? `<button class="btn primary" data-a="cardsStart" data-deck="list:${[...new Set(r.mistakes)].join(',')}">Учить ошибки карточками (${new Set(r.mistakes).size})</button>` : ''}
@@ -751,7 +780,7 @@
   /* ---------- Резервная копия ---------- */
   function exportPayload() {
     return { app: 'THAI MASTER', format: 1, exported: new Date().toISOString(), words: Object.values(C.allStates()),
-      kv: { settings: S.settings, history: S.history, days: S.days, tests: S.tests, blocks: S.blocks, dialogs: S.dialogs, catTests: S.catTests } };
+      kv: { settings: S.settings, history: S.history, days: S.days, tests: S.tests, blocks: S.blocks, dialogs: S.dialogs, catTests: S.catTests, want: S.want } };
   }
   async function exportData() {
     if (window.self !== window.top) { toast('Экспорт работает в версии на своём хостинге или на экране «Домой»'); return; }
@@ -809,6 +838,7 @@
     testCount: (el) => { S.testSetup.count = +el.dataset.n; render(); },
     testStart: () => { const ts = S.testSetup; startQuiz(scopeIds(ts.scope), ts.count, ts.mode, scopeTitle(ts.scope) + ' · ' + MODES.find((m) => m[0] === ts.mode)[1].toLowerCase(), { scope: ts.scope }); },
     catTest: (el) => catTest(el.dataset.cat),
+    toggleWant: (el) => toggleWant(el.dataset.id),
     finalTest: () => startQuiz(C.words.map((w) => w.id), 50, 'mix', 'Итоговый тест', { final: true }),
     blockTest: (el) => { const b = TM.BLOCKS.find((x) => x.id === +el.dataset.b); startQuiz(C.blockWords(b), 20, 'mix', 'Тест блока ' + b.id, { blockId: b.id }); },
     answer: (el) => answer(+el.dataset.i),
@@ -847,7 +877,44 @@
     if (r === 'dict') refreshDictList(); else if (r === 'block' || r === 'progress' || r === 'tests') render();
   }
 
+  /* Смахивание слова влево → «Хочу выучить» */
+  let sw = null, swBlock = 0;
+  const SW_TH = 70;
+  document.addEventListener('touchstart', (e) => {
+    const row = e.target.closest('.swipe > .word-row');
+    if (!row || e.touches.length > 1) { sw = null; return; }
+    const t = e.touches[0];
+    sw = { row, wrap: row.parentElement, x: t.clientX, y: t.clientY, dx: 0, mode: null };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!sw) return;
+    const t = e.touches[0];
+    const dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    if (!sw.mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      sw.mode = dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
+      if (sw.mode === 'h') sw.wrap.classList.add('dragging');
+    }
+    if (sw.mode !== 'h') return;
+    e.preventDefault();
+    sw.dx = Math.max(Math.min(0, dx), -sw.wrap.clientWidth * 0.8);
+    sw.row.style.transform = `translateX(${sw.dx}px)`;
+    sw.wrap.classList.toggle('armed', sw.dx < -SW_TH);
+  }, { passive: false });
+  function swipeEnd() {
+    if (!sw) return;
+    const s = sw; sw = null;
+    if (s.mode !== 'h') return;
+    swBlock = Date.now() + 450;
+    s.wrap.classList.remove('dragging', 'armed');
+    s.row.style.transform = '';
+    if (s.dx < -SW_TH) { if (navigator.vibrate) navigator.vibrate(10); setTimeout(() => toggleWant(s.row.dataset.id), 160); }
+  }
+  document.addEventListener('touchend', swipeEnd);
+  document.addEventListener('touchcancel', swipeEnd);
+
   document.addEventListener('click', (e) => {
+    if (Date.now() < swBlock) { e.preventDefault(); e.stopPropagation(); return; }
     const el = e.target.closest('[data-a]');
     if (!el || !el.dataset.a) return;
     const fn = actions[el.dataset.a];
@@ -881,6 +948,7 @@
     S.blocks = await DB.get('blocks', {});
     S.dialogs = await DB.get('dialogs', {});
     S.catTests = await DB.get('catTests', {});
+    S.want = await DB.get('want', []);
     S.session = null; S.quiz = null;
     SP.setRate(S.settings.rate);
   }
