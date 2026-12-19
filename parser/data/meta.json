@@ -1,0 +1,9 @@
+{
+  "source": "https://books.toscrape.com/",
+  "items": 1000,
+  "categories": 50,
+  "pages": 50,
+  "errors": 0,
+  "seconds": 13.7,
+  "finished_at": "2026-12-19 12:09 UTC"
+}
